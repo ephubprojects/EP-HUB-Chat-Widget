@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!--
+  STEP 1 — Open this file in a browser (file:// or any static server).
+  STEP 2 — Fill in your Firebase config below.
+  STEP 3 — Enter a secret token and click Save.
+  STEP 4 — Share this URL with the admin:
+            https://your-site.netlify.app/#chatadmin-YOUR_SECRET_TOKEN
+  This only needs to be done ONCE per project.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat Admin Token Setup</title>
+  <style>
+    body { font-family: sans-serif; background:#080b14; color:#e2e8f0; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+    .card { background:#0d1225; border:1px solid #1e2d4a; border-radius:16px; padding:36px 40px; max-width:480px; width:100%; }
+    h2 { margin:0 0 6px; font-size:22px; }
+    p  { color:#64748b; font-size:13px; margin:0 0 24px; }
+    label { display:block; font-size:12px; color:#94a3b8; margin-bottom:5px; margin-top:14px; }
+    input { width:100%; padding:10px 14px; background:#111827; border:1px solid #1e2d4a; border-radius:8px; color:#e2e8f0; font-size:14px; outline:none; box-sizing:border-box; }
+    input:focus { border-color:#10b981; }
+    button { margin-top:22px; width:100%; padding:13px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:9px; font-size:15px; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .status { margin-top:18px; padding:12px 16px; border-radius:8px; font-size:13px; font-weight:600; display:none; }
+    .ok  { background:rgba(5,150,105,.15); border:1px solid rgba(5,150,105,.4); color:#34d399; display:block; }
+    .err { background:rgba(220,38,38,.12); border:1px solid rgba(220,38,38,.3); color:#f87171; display:block; }
+    .url { margin-top:12px; padding:10px 14px; background:#111827; border:1px solid #1e2d4a; border-radius:8px; font-size:12px; color:#a7f3d0; word-break:break-all; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:48px;margin-bottom:14px;text-align:center">🔑</div>
+    <h2>Admin Token Setup</h2>
+    <p>Run this once to create the admin access token in Firestore. Then bookmark the generated URL on your phone.</p>
+
+    <label>Firebase API Key</label>
+    <input id="apiKey" placeholder="AIzaSy..." />
+
+    <label>Firebase Project ID</label>
+    <input id="projectId" placeholder="my-project-id" />
+
+    <label>Firebase App ID</label>
+    <input id="appId" placeholder="1:123456:web:abc123" />
+
+    <label>Secret Token (make up any password-like string)</label>
+    <input id="token" placeholder="e.g. AdminChat2025!" />
+
+    <label>Your Site URL</label>
+    <input id="siteUrl" placeholder="https://your-site.netlify.app" />
+
+    <button id="btn" onclick="saveToken()">Save Token to Firestore</button>
+    <div class="status" id="status"></div>
+    <div class="url" id="urlBox" style="display:none"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp }                   from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js'
+    import { getFirestore, doc, setDoc }       from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js'
+
+    window.saveToken = async function() {
+      const apiKey    = document.getElementById('apiKey').value.trim()
+      const projectId = document.getElementById('projectId').value.trim()
+      const appId     = document.getElementById('appId').value.trim()
+      const token     = document.getElementById('token').value.trim()
+      const siteUrl   = document.getElementById('siteUrl').value.trim().replace(/\/$/, '')
+      const btn       = document.getElementById('btn')
+      const status    = document.getElementById('status')
+      const urlBox    = document.getElementById('urlBox')
+
+      if (!apiKey || !projectId || !appId || !token || !siteUrl) {
+        status.className = 'status err'
+        status.textContent = '❌ Please fill in all fields.'
+        return
+      }
+
+      btn.disabled = true
+      btn.textContent = 'Saving…'
+      status.className = 'status'
+      status.style.display = 'none'
+      urlBox.style.display = 'none'
+
+      try {
+        const app = initializeApp({ apiKey, projectId, appId,
+          authDomain: `${projectId}.firebaseapp.com`,
+          storageBucket: `${projectId}.firebasestorage.app`,
+          messagingSenderId: '000000000000',
+        })
+        const db = getFirestore(app)
+        await setDoc(doc(db, 'settings', 'chatAdminAccess'), { token, enabled: true }, { merge: true })
+
+        const adminUrl = `${siteUrl}/#chatadmin-${token}`
+        status.className = 'status ok'
+        status.textContent = '✅ Token saved! Bookmark or share the URL below:'
+        urlBox.textContent = adminUrl
+        urlBox.style.display = 'block'
+        btn.textContent = 'Saved ✓'
+      } catch(e) {
+        status.className = 'status err'
+        status.textContent = '❌ ' + e.message
+        btn.disabled = false
+        btn.textContent = 'Save Token to Firestore'
+      }
+    }
+  </script>
+</body>
+</html>

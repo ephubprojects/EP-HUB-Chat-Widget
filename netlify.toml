@@ -1,0 +1,3 @@
+[build]
+  command = "node scripts/generate-sw.js && npm run build"
+  publish = "dist"
